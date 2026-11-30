@@ -1,0 +1,36 @@
+name: nutrition-lab
+
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:8085:80"
+    environment:
+      DB_HOST: db
+      DB_NAME: nutrition
+      DB_USER: nutrition
+      DB_PASSWORD: nutrition_local
+      USDA_API_KEY: ${USDA_API_KEY:?Configura USDA_API_KEY en .env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_ROOT_PASSWORD: root_local
+      MARIADB_DATABASE: nutrition
+      MARIADB_USER: nutrition
+      MARIADB_PASSWORD: nutrition_local
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./data.sql:/docker-entrypoint-initdb.d/01-data.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+volumes:
+  db_data:
